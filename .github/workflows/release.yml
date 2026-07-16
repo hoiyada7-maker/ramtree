@@ -1,0 +1,108 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: "Release tag to publish, e.g. v0.2.0"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag_name || github.ref_name }}
+    steps:
+      - name: checkout
+        uses: actions/checkout@v6
+        with:
+          # manual dispatch should build the requested tag, not the branch the
+          # workflow UI was opened from.
+          ref: ${{ env.RELEASE_TAG }}
+          # need full history + tags so we can derive a per-release commit list
+          # via `git log <prev_tag>..<this_tag>` for the changelog.
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: compute changelog since previous tag
+        id: changelog
+        shell: bash
+        run: |
+          set -e
+          # find the most recent tag BEFORE the one we're building. `git tag --sort`
+          # gives semver-ordered tags; we filter out the current ref and pick the next.
+          PREV_TAG=$(git tag --sort=-version:refname | grep -v "^${{ env.RELEASE_TAG }}$" | head -1 || true)
+          if [ -z "$PREV_TAG" ]; then
+            COMMITS="- first release"
+            DIFF_URL=""
+          else
+            COMMITS=$(git log "$PREV_TAG..${{ env.RELEASE_TAG }}" --pretty=format:'- %s' --no-merges --reverse)
+            if [ -z "$COMMITS" ]; then
+              COMMITS="- (no commit changes since $PREV_TAG — version bump only)"
+            fi
+            DIFF_URL="full diff: https://github.com/${{ github.repository }}/compare/$PREV_TAG...${{ env.RELEASE_TAG }}"
+          fi
+          {
+            echo "COMMITS<<COMMITS_EOF"
+            echo "$COMMITS"
+            echo "COMMITS_EOF"
+            echo "DIFF_URL=$DIFF_URL"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: resolve release body
+        id: release_body
+        shell: bash
+        env:
+          COMMITS: ${{ steps.changelog.outputs.COMMITS }}
+          DIFF_URL: ${{ steps.changelog.outputs.DIFF_URL }}
+          TAG_NAME: ${{ env.RELEASE_TAG }}
+        run: |
+          set -e
+          {
+            echo "BODY<<BODY_EOF"
+            printf '# %s\n\n' "$TAG_NAME"
+            printf '## What changed\n\n%s\n\n%s\n\n' "$COMMITS" "$DIFF_URL"
+            printf '## Install\n\n**Windows**: `ramtree_*-setup.exe` (또는 `.msi`) 실행\n'
+            echo "BODY_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: setup node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: setup rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: cache cargo
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: windows-cargo-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: |
+            windows-cargo-
+
+      - name: install dependencies
+        run: npm ci
+
+      - name: build + release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ env.RELEASE_TAG }}
+          releaseName: "ramtree ${{ env.RELEASE_TAG }}"
+          releaseBody: ${{ steps.release_body.outputs.BODY }}
+          releaseDraft: false
+          prerelease: false

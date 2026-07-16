@@ -1,0 +1,292 @@
+:root {
+  font-family: "Segoe UI", Inter, Avenir, Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #1f2430;
+  background-color: #f2f3f5;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+#root {
+  height: 100%;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* 요약바 */
+.summary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 16px;
+  background-color: #e9ebef;
+  border-bottom: 1px solid #d3d6dc;
+}
+
+.summary-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.stat {
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.stat-good {
+  color: #1e8a4c;
+}
+
+.stat-warn {
+  color: #b8720b;
+}
+
+.stat-bad {
+  color: #c0392b;
+}
+
+.tag-reclaimable {
+  color: #1e8a4c;
+}
+
+.tag-locked {
+  color: #c0392b;
+}
+
+.tag-kernel {
+  color: #6b7280;
+  font-weight: 400;
+  font-size: 12px;
+}
+
+.summary-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.interval-select {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+button {
+  border-radius: 4px;
+  border: 1px solid #c6c9d0;
+  padding: 5px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  font-family: inherit;
+  color: #1f2430;
+  background-color: #ffffff;
+  cursor: pointer;
+}
+
+button:hover {
+  border-color: #9aa0ab;
+  background-color: #f5f6f8;
+}
+
+button:active {
+  background-color: #e8e9ec;
+}
+
+select {
+  border-radius: 4px;
+  border: 1px solid #c6c9d0;
+  padding: 4px 8px;
+  font-size: 13px;
+  font-family: inherit;
+  background-color: #ffffff;
+  color: #1f2430;
+}
+
+/* 토스트 */
+.toast {
+  padding: 6px 16px;
+  font-size: 13px;
+  border-bottom: 1px solid #d3d6dc;
+}
+
+.toast-success {
+  background-color: #eaf7ee;
+  color: #1e8a4c;
+}
+
+.toast-error {
+  background-color: #fceceb;
+  color: #c0392b;
+}
+
+/* 본문 레이아웃 */
+.content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.table-pane {
+  flex: 1 1 50%;
+  min-height: 0;
+  overflow-y: auto;
+  border-bottom: 1px solid #d3d6dc;
+  background-color: #ffffff;
+}
+
+.treemap-pane {
+  flex: 1 1 50%;
+  min-height: 0;
+  position: relative;
+}
+
+/* 프로세스 테이블 */
+.process-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.process-table thead th {
+  position: sticky;
+  top: 0;
+  background-color: #e9ebef;
+  text-align: left;
+  padding: 8px 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border-bottom: 1px solid #d3d6dc;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.process-table thead th:hover {
+  background-color: #dde0e6;
+}
+
+.th-category-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.kill-all-btn {
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #c0392b;
+  border-color: #e0a9a2;
+  background-color: #fceceb;
+}
+
+.kill-all-btn:hover {
+  background-color: #f8d7d3;
+  border-color: #c0392b;
+}
+
+.process-table td {
+  padding: 6px 12px;
+  border-bottom: 1px solid #edeef1;
+  white-space: nowrap;
+}
+
+.process-table tbody tr:hover {
+  background-color: #f5f7fa;
+}
+
+.bar-track {
+  width: 120px;
+  height: 10px;
+  background-color: #e4e6ea;
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 5px;
+}
+
+.bar-reclaimable {
+  background-color: #3fae5f;
+}
+
+.bar-locked {
+  background-color: #c0392b;
+}
+
+.kill-locked {
+  color: #9aa0ab;
+}
+
+/* 트리맵 */
+.treemap-container {
+  width: 100%;
+  height: 100%;
+  background-color: #fafbfc;
+  position: relative;
+}
+
+.treemap-node {
+  cursor: pointer;
+}
+
+.treemap-label {
+  font-size: 12px;
+  fill: #1a1f29;
+  pointer-events: none;
+}
+
+.treemap-sublabel {
+  font-size: 11px;
+  fill: #3a3f4a;
+  pointer-events: none;
+}
+
+.treemap-popover {
+  position: absolute;
+  z-index: 10;
+  min-width: 200px;
+  max-width: 240px;
+  background-color: #ffffff;
+  border: 1px solid #c6c9d0;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.treemap-popover-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.popover-close {
+  padding: 2px 8px;
+  font-size: 11px;
+}
+
+.treemap-pids {
+  word-break: break-word;
+  color: #4b5563;
+}
