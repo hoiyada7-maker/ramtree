@@ -1,5 +1,7 @@
+import { useState } from "react";
 import type { MemSnapshot } from "../types";
 import { formatMem } from "../format";
+import { otherBreakdown } from "../otherBreakdown";
 
 interface IntervalOption {
   label: string;
@@ -27,6 +29,9 @@ function SummaryBar({
   onIntervalChange,
   onRefresh,
 }: SummaryBarProps) {
+  const [showOther, setShowOther] = useState(false);
+  const items = otherBreakdown(snapshot);
+
   return (
     <div className="summary-bar">
       <div className="summary-stats">
@@ -43,9 +48,12 @@ function SummaryBar({
             <span className="stat tag-locked">
               🔴 시스템 {formatMem(snapshot.locked_mb)}
             </span>
-            <span className="stat tag-kernel">
-              ⚙️ 프로세스 외 {formatMem(snapshot.other_mb)}
-            </span>
+            <button
+              className="stat tag-kernel stat-toggle"
+              onClick={() => setShowOther((v) => !v)}
+            >
+              ⚙️ 프로세스 외 {formatMem(snapshot.other_mb)} {showOther ? "▲" : "▼"}
+            </button>
             <span className="stat tag-kernel">
               커널 (비페이지드 {formatMem(snapshot.kernel_nonpaged_mb)} / 페이지드{" "}
               {formatMem(snapshot.kernel_paged_mb)})
@@ -71,6 +79,25 @@ function SummaryBar({
           </select>
         </label>
       </div>
+      {showOther && snapshot && (
+        <ul className="other-breakdown">
+          {items.map((item) => (
+            <li key={item.key} title={item.hint}>
+              <span
+                className="other-swatch"
+                style={{ background: `hsl(${item.hue}, 30%, 66%)` }}
+              />
+              <span className="other-label">{item.label}</span>
+              <span className="other-value">{formatMem(item.mb)}</span>
+              <span className="other-pct">
+                {snapshot.total_mb > 0
+                  ? `${((item.mb / snapshot.total_mb) * 100).toFixed(1)}%`
+                  : ""}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

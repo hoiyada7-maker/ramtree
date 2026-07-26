@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { HierarchyRectangularNode } from "d3-hierarchy";
 import { hierarchy, treemap, treemapSquarify } from "d3-hierarchy";
 import type { ProcGroup } from "../types";
+import type { OtherItem } from "../otherBreakdown";
 import { formatMem } from "../format";
 
 const MAX_GROUPS = 40;
@@ -16,13 +17,19 @@ interface TreemapLeaf {
   pids: number[];
   count: number;
   isOther: boolean;
+  /** 프로세스 그룹의 대표 실행 파일 경로 */
+  path?: string;
+  /** "프로세스 외" 항목의 설명 */
+  hint?: string;
+  /** "프로세스 외" 항목별 색상 */
+  hue?: number;
 }
 
 type NodeDatum = { name: string; children: TreemapLeaf[] } | TreemapLeaf;
 
 interface TreemapProps {
   groups: ProcGroup[];
-  otherMb: number;
+  otherItems: OtherItem[];
   availMb: number;
   totalMb: number;
   onKillGroup: (name: string, count: number, memoryMb: number) => void;
@@ -36,7 +43,7 @@ interface PopoverState {
 
 function buildLeaves(
   groups: ProcGroup[],
-  otherMb: number,
+  otherItems: OtherItem[],
   availMb: number,
 ): TreemapLeaf[] {
   const sorted = [...groups].sort((a, b) => b.memory_mb - a.memory_mb);
@@ -50,6 +57,7 @@ function buildLeaves(
     pids: g.pids,
     count: g.count,
     isOther: false,
+    path: g.path,
   }));
 
   if (rest.length > 0) {
@@ -64,15 +72,18 @@ function buildLeaves(
   }
 
   // 프로세스 외(커널·캐시·드라이버)와 여유 메모리도 블록으로 표시해
-  // 트리맵 전체 = 물리 RAM 전체가 되도록 한다 (비중 파악용)
-  if (otherMb > 0) {
+  // 트리맵 전체 = 물리 RAM 전체가 되도록 한다 (비중 파악용).
+  // 하나의 회색 덩어리로 뭉치면 어디에 쓰이는지 알 수 없으므로 항목별로 쪼갠다.
+  for (const item of otherItems) {
     leaves.push({
-      name: "⚙️ 프로세스 외 (커널·캐시)",
-      memory_mb: otherMb,
+      name: item.label,
+      memory_mb: item.mb,
       category: "system",
       pids: [],
       count: 0,
       isOther: true,
+      hint: item.hint,
+      hue: item.hue,
     });
   }
   if (availMb > 0) {
@@ -89,7 +100,7 @@ function buildLeaves(
   return leaves;
 }
 
-function colorFor(category: Category, t: number): string {
+function colorFor(category: Category, t: number, hue?: number): string {
   if (category === "locked") {
     const light = 78 - t * 30;
     return `hsl(6, 55%, ${light}%)`;
@@ -99,9 +110,9 @@ function colorFor(category: Category, t: number): string {
     return `hsl(220, 8%, ${light}%)`;
   }
   if (category === "system") {
-    // 프로세스 외 영역: 청회색
-    const light = 70 - t * 15;
-    return `hsl(215, 22%, ${light}%)`;
+    // 프로세스 외 영역: 항목마다 다른 색조 (구분이 목적이라 채도는 낮게)
+    const light = 72 - t * 14;
+    return `hsl(${hue ?? 215}, 30%, ${light}%)`;
   }
   if (category === "free") {
     // 여유: 아주 옅은 하늘색
@@ -111,7 +122,7 @@ function colorFor(category: Category, t: number): string {
   return `hsl(140, 45%, ${light}%)`;
 }
 
-function Treemap({ groups, otherMb, availMb, totalMb, onKillGroup }: TreemapProps) {
+function Treemap({ groups, otherItems, availMb, totalMb, onKillGroup }: TreemapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [popover, setPopover] = useState<PopoverState | null>(null);
@@ -130,8 +141,8 @@ function Treemap({ groups, otherMb, availMb, totalMb, onKillGroup }: TreemapProp
   }, []);
 
   const leaves = useMemo(
-    () => buildLeaves(groups, otherMb, availMb),
-    [groups, otherMb, availMb],
+    () => buildLeaves(groups, otherItems, availMb),
+    [groups, otherItems, availMb],
   );
   const maxMb = useMemo(
     () => leaves.reduce((max, l) => Math.max(max, l.memory_mb), 1),
@@ -178,7 +189,12 @@ function Treemap({ groups, otherMb, availMb, totalMb, onKillGroup }: TreemapProp
               className="treemap-node"
               onClick={(e) => handleNodeClick(e, leaf)}
             >
-              <rect width={w} height={h} fill={colorFor(leaf.category, t)} stroke="#fff" />
+              <rect
+                width={w}
+                height={h}
+                fill={colorFor(leaf.category, t, leaf.hue)}
+                stroke="#fff"
+              />
               {showLabel && (
                 <text x={4} y={16} className="treemap-label">
                   {leaf.name}
@@ -212,11 +228,17 @@ function Treemap({ groups, otherMb, availMb, totalMb, onKillGroup }: TreemapProp
               ` (전체의 ${((popover.leaf.memory_mb / totalMb) * 100).toFixed(1)}%)`}
             {popover.leaf.count > 0 && ` / ${popover.leaf.count}개 프로세스`}
           </div>
+          {popover.leaf.hint && <div className="treemap-hint">{popover.leaf.hint}</div>}
           {popover.leaf.pids.length > 0 && (
             <div className="treemap-pids">
               PID: {popover.leaf.pids.slice(0, 10).join(", ")}
               {popover.leaf.pids.length > 10 &&
                 ` 외 ${popover.leaf.pids.length - 10}개`}
+            </div>
+          )}
+          {!popover.leaf.isOther && (
+            <div className="treemap-path" title={popover.leaf.path || undefined}>
+              {popover.leaf.path || "경로 확인 불가 (보호된 프로세스)"}
             </div>
           )}
           {!popover.leaf.isOther && popover.leaf.category !== "locked" && (

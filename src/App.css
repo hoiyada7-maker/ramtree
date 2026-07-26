@@ -73,6 +73,51 @@ body {
   font-size: 12px;
 }
 
+/* "프로세스 외" 펼치기 버튼 — 다른 stat과 같은 모양으로 보이게 한다 */
+.stat-toggle {
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+
+.other-breakdown {
+  flex-basis: 100%;
+  list-style: none;
+  margin: 0;
+  padding: 6px 0 2px;
+  border-top: 1px solid #d3d6dc;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  font-size: 12px;
+  color: #4b5563;
+}
+
+.other-breakdown li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.other-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.other-value {
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.other-pct {
+  color: #9ca3af;
+}
+
 .summary-controls {
   display: flex;
   align-items: center;
@@ -289,4 +334,16 @@ select {
 .treemap-pids {
   word-break: break-word;
   color: #4b5563;
+}
+
+.treemap-hint {
+  color: #4b5563;
+  line-height: 1.5;
+}
+
+.treemap-path {
+  word-break: break-all;
+  color: #6b7280;
+  font-size: 11px;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
 }

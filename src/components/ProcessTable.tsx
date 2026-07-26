@@ -68,7 +68,7 @@ function ProcessTable({ groups, usedMb, onKillGroup, onKillAll }: ProcessTablePr
           const locked = g.category === "locked";
           return (
             <tr key={g.name}>
-              <td>{g.name}</td>
+              <td title={g.path || undefined}>{g.name}</td>
               <td>{g.count}</td>
               <td>{formatMem(g.memory_mb)}</td>
               <td>

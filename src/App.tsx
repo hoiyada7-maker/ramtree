@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { KillResult, MemSnapshot } from "./types";
 import { formatMem } from "./format";
+import { otherBreakdown } from "./otherBreakdown";
 import SummaryBar from "./components/SummaryBar";
 import ProcessTable from "./components/ProcessTable";
 import Treemap from "./components/Treemap";
@@ -24,6 +25,7 @@ function App() {
   const [autoInterval, setAutoInterval] = useState(2000);
   const [toast, setToast] = useState<Toast | null>(null);
   const fetchingRef = useRef(false);
+  const otherItems = useMemo(() => otherBreakdown(snapshot), [snapshot]);
 
   const fetchSnapshot = useCallback(async () => {
     if (fetchingRef.current) return;
@@ -118,7 +120,7 @@ function App() {
         <div className="treemap-pane">
           <Treemap
             groups={snapshot?.groups ?? []}
-            otherMb={snapshot?.other_mb ?? 0}
+            otherItems={otherItems}
             availMb={snapshot?.avail_mb ?? 0}
             totalMb={snapshot?.total_mb ?? 0}
             onKillGroup={handleKillGroup}
